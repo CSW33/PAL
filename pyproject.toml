@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pal-row-sparse"
+version = "0.1.0"
+description = "Profile, Adapt, Lock for row-sparse fine-tuning of gated language models"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {file = "LICENSE"}
+dependencies = ["torch>=2.0"]
+
+[project.optional-dependencies]
+example = ["transformers>=4.40"]
+
+[tool.setuptools]
+packages = ["pal"]
