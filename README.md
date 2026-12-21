@@ -2,6 +2,8 @@
 
 **Profile, Adapt, Lock: Row-Sparse Fine-Tuning for Continual and Test-Time Adaptation**
 
+[Paper on arXiv](https://arxiv.org/abs/2612.30389) · [U-Probe on Hugging Face](https://huggingface.co/datasets/CSW33/PAL_U-Probe)
+
 PAL updates a small set of rows in a model's existing gated FFNs. It profiles the skills you want to retain, selects rows active on new examples, and locks learned rows against later writes. Inference uses the original model architecture.
 
 ![PAL profiles background activations, updates selected FFN rows and locks them at task boundaries or after inactivity.](assets/overview.png)
@@ -46,6 +48,23 @@ By default PAL considers the last quarter of decoder layers and selects 5% of ro
 
 The last two modes can release low-priority locks as capacity fills. The reference implementation uses dense FFN gradients and stores Adam state only for active rows.
 
-**U-Probe** is planned for release on Hugging Face. Until then, use your own calibration batches.
+## Use a precomputed U-Probe profile
+
+[U-Probe](https://huggingface.co/datasets/CSW33/PAL_U-Probe) provides calibration profiles for seven checkpoints. For an unmodified Qwen3.5-4B, you can skip the profiling pass. Install `huggingface_hub` and `safetensors`, then load the L4 scores for the upper FFN layers.
+
+```python
+from huggingface_hub import hf_hub_download
+from safetensors.torch import load_file
+from pal import PAL
+
+path = hf_hub_download(
+    "CSW33/PAL_U-Probe", "profiles/Qwen3.5-4B.safetensors", repo_type="dataset"
+)
+stats = load_file(path)
+background = dict(zip(stats["layers"].tolist(), stats["l4"], strict=True))
+adapter = PAL(model, background, mode="domain", lr=3e-5)
+```
+
+Use the file for your exact checkpoint. For different weights, run `profile` on your own calibration batches or [reconstruct U-Probe](https://huggingface.co/datasets/CSW33/PAL_U-Probe#complete-the-dataset) with the standalone download script.
 
 [MIT License](LICENSE)
